@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HWBoss — 任正非思想图谱</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="data.js"></script>
+<style>
+:root {
+  --bg:     #080b12;
+  --bg2:    #0e1118;
+  --bg3:    #161b26;
+  --border: rgba(255,255,255,0.06);
+  --text:   #dde2ef;
+  --text2:  #7b8499;
+  --text3:  #404758;
+  --gold:   #f0c040;
+  --accent: #FF6B35;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:var(--bg);color:var(--text);font-family:'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;height:100%;overflow:hidden;}
+
+/* ───────── LAYOUT ───────── */
+#app{display:grid;grid-template-rows:58px 1fr;grid-template-columns:230px 1fr 300px;height:100vh;}
+
+/* ───────── HEADER ───────── */
+#header{
+  grid-column:1/-1;
+  background:var(--bg2);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;gap:14px;
+  position:relative;z-index:20;
+}
+.logo{display:flex;align-items:center;gap:9px;flex-shrink:0;}
+.logo-box{
+  width:34px;height:34px;
+  background:linear-gradient(135deg,#cc0010,#e60012);
+  border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:12px;color:#fff;letter-spacing:-1px;
+  box-shadow:0 0 12px rgba(230,0,18,0.4);
+}
+.logo-name{font-size:16px;font-weight:800;color:#fff;}
+.logo-tagline{font-size:10px;color:var(--text2);margin-top:1px;}
+.hd-sep{width:1px;height:26px;background:var(--border);flex-shrink:0;}
+.hd-subtitle{font-size:12px;color:var(--text2);}
+.hd-subtitle b{color:var(--gold);}
+
+/* year axis in header */
+#year-axis{
+  flex:1;display:flex;align-items:center;
+  padding:0 20px;gap:0;position:relative;
+  overflow:hidden;
+}
+.ya-line{
+  position:absolute;left:20px;right:20px;top:50%;
+  height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);
+}
+.ya-ticks{display:flex;width:100%;justify-content:space-between;position:relative;z-index:2;}
+.ya-tick{
+  display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;
+  transition:opacity .2s;
+}
+.ya-tick:hover{opacity:.7;}
+.ya-tick-dot{
+  width:8px;height:8px;border-radius:50%;
+  border:1.5px solid;
+  background:var(--bg);
+  transition:all .3s;
+}
+.ya-tick.active .ya-tick-dot{width:11px;height:11px;box-shadow:0 0 8px;}
+.ya-tick-year{font-size:9px;color:var(--text3);margin-top:3px;transition:color .3s;}
+.ya-tick.active .ya-tick-year{color:var(--text2);}
+
+.hd-stats{display:flex;gap:20px;flex-shrink:0;}
+.hd-stat{text-align:center;}
+.hd-stat-n{font-size:17px;font-weight:800;color:var(--gold);line-height:1;}
+.hd-stat-l{font-size:9px;color:var(--text3);margin-top:2px;}
+
+/* ───────── LEFT ───────── */
+#left{
+  background:var(--bg2);
+  border-right:1px solid var(--border);
+  overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.left-section-title{
+  font-size:10px;font-weight:700;color:var(--text3);
+  letter-spacing:.12em;text-transform:uppercase;
+  padding:16px 16px 10px;
+}
+
+/* period items */
+.pi{
+  cursor:pointer;padding:12px 16px 12px 14px;
+  border-left:3px solid transparent;
+  transition:background .2s, border-color .2s;
+  position:relative;
+}
+.pi:hover{background:rgba(255,255,255,0.025);}
+.pi.active{background:rgba(255,255,255,0.04);}
+.pi-top{display:flex;align-items:center;gap:7px;margin-bottom:3px;}
+.pi-icon{font-size:15px;line-height:1;}
+.pi-name{font-size:13px;font-weight:700;color:var(--text);}
+.pi-years{font-size:10px;color:var(--text2);margin-left:22px;margin-bottom:4px;}
+.pi-theme{
+  display:inline-block;font-size:9px;padding:2px 7px;
+  border-radius:20px;margin-left:22px;
+  font-weight:600;letter-spacing:.02em;
+}
+.pi-count{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  font-size:10px;color:var(--text3);
+}
+.pi-connector{
+  width:2px;height:16px;
+  background:linear-gradient(to bottom,var(--border),transparent);
+  margin:0 0 0 34px;
+}
+
+/* ───────── CENTER ───────── */
+#center{
+  display:flex;flex-direction:column;
+  overflow:hidden;position:relative;
+  background:var(--bg);
+}
+/* Subtle grid bg */
+#center::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+
+/* period header strip */
+#ph{
+  flex-shrink:0;
+  padding:16px 20px 12px;
+  border-bottom:1px solid var(--border);
+  position:relative;z-index:2;
+  transition:border-color .4s;
+}
+.ph-row1{display:flex;align-items:flex-start;gap:12px;margin-bottom:8px;}
+.ph-icon{font-size:28px;line-height:1;margin-top:2px;}
+.ph-meta{}
+.ph-name{font-size:20px;font-weight:800;line-height:1.1;transition:color .4s;}
+.ph-years{font-size:11px;color:var(--text2);margin-top:3px;}
+.ph-desc{
+  font-size:11px;color:var(--text2);line-height:1.75;
+  border-left:2px solid;padding-left:10px;
+  transition:border-color .4s;
+}
+.ph-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.ph-tag{
+  font-size:10px;padding:2px 9px;border-radius:20px;
+  border:1px solid;font-weight:600;opacity:.85;
+}
+
+/* bubble area */
+#bubble-wrap{flex:1;position:relative;overflow:hidden;}
+#bsvg{width:100%;height:100%;display:block;}
+
+/* legend */
+#cat-legend{
+  position:absolute;bottom:12px;left:14px;
+  display:flex;flex-wrap:wrap;gap:5px;max-width:340px;
+  pointer-events:none;
+}
+.cl-item{
+  display:flex;align-items:center;gap:4px;
+  font-size:9px;color:var(--text2);
+  background:rgba(0,0,0,.55);
+  padding:2px 7px;border-radius:8px;
+  backdrop-filter:blur(4px);
+}
+.cl-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+/* period mini-nav */
+#mini-nav{
+  position:absolute;bottom:12px;right:14px;
+  display:flex;gap:6px;
+}
+.mn-dot{
+  height:5px;border-radius:3px;cursor:pointer;
+  transition:all .3s ease;opacity:.35;width:22px;
+}
+.mn-dot.active{opacity:1;width:30px;}
+
+/* hint overlay */
+#hint-overlay{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  opacity:.25;
+  transition:opacity .6s;
+}
+#hint-overlay.hidden{opacity:0;}
+.hint-icon{font-size:36px;}
+.hint-text{font-size:12px;color:var(--text2);text-align:center;line-height:1.7;}
+
+/* ───────── RIGHT ───────── */
+#right{
+  background:var(--bg2);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+#rph{
+  padding:14px 16px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.rph-label{
+  font-size:10px;font-weight:700;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:7px;
+}
+#kw-row{display:flex;align-items:center;gap:7px;min-height:28px;}
+#kw-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:13px;font-weight:700;
+  padding:4px 12px;border-radius:20px;color:#fff;
+  opacity:0;transform:translateY(4px);
+  transition:all .35s cubic-bezier(.34,1.56,.64,1);
+}
+#kw-pill.show{opacity:1;transform:translateY(0);}
+#kw-count{font-size:11px;color:var(--text2);}
+
+/* articles list */
+#art-list{
+  flex:1;overflow-y:auto;
+  padding:10px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+
+/* empty */
+#empty{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;height:100%;gap:10px;
+  color:var(--text3);text-align:center;padding:20px;
+}
+.empty-ico{font-size:36px;opacity:.35;}
+.empty-msg{font-size:12px;color:var(--text2);line-height:1.8;}
+
+/* article card */
+.ac{
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-left-width:3px;
+  border-radius:9px;
+  padding:11px 13px;
+  margin-bottom:9px;
+  cursor:pointer;
+  text-decoration:none;display:block;
+  transition:transform .2s ease, border-color .2s, background .2s;
+  animation:acIn .3s ease both;
+  opacity:0;transform:translateX(8px);
+}
+@keyframes acIn{to{opacity:1;transform:translateX(0);}}
+.ac:hover{
+  transform:translateX(-2px);
+  background:rgba(255,255,255,0.04);
+  border-color:rgba(255,255,255,.15);
+}
+.ac-date{
+  font-size:9px;margin-bottom:5px;
+  display:flex;align-items:center;gap:5px;
+  opacity:.7;
+}
+.ac-date::before{
+  content:'';width:5px;height:5px;border-radius:50%;
+  background:currentColor;flex-shrink:0;
+}
+.ac-title{
+  font-size:12px;font-weight:700;
+  color:var(--text);line-height:1.55;margin-bottom:5px;
+}
+.ac-snip{
+  font-size:10px;color:var(--text2);line-height:1.65;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+.ac-link{
+  display:flex;align-items:center;gap:3px;
+  font-size:9px;color:var(--text3);margin-top:7px;
+  transition:color .2s;
+}
+.ac:hover .ac-link{color:var(--text2);}
+
+/* evolution box */
+#evo-box{
+  padding:12px 16px;
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.evo-label{
+  font-size:9px;font-weight:700;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:7px;
+}
+.evo-quote{
+  font-size:11px;color:var(--text2);
+  line-height:1.8;font-style:italic;
+  border-left:2px solid;padding-left:9px;
+  transition:border-color .4s;
+}
+
+/* view all */
+#view-all{
+  display:block;text-align:center;padding:9px;
+  font-size:11px;border-top:1px solid var(--border);
+  flex-shrink:0;text-decoration:none;
+  transition:all .2s;
+}
+#view-all:hover{background:rgba(255,255,255,.03);}
+
+/* ───────── TOOLTIP ───────── */
+#tt{
+  position:fixed;pointer-events:none;
+  background:rgba(8,11,18,.96);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:8px;padding:9px 13px;
+  font-size:11px;color:var(--text);
+  opacity:0;transition:opacity .15s;
+  z-index:1000;max-width:200px;
+  backdrop-filter:blur(12px);
+  box-shadow:0 8px 30px rgba(0,0,0,.6);
+}
+#tt.show{opacity:1;}
+.tt-kw{font-size:13px;font-weight:800;margin-bottom:3px;}
+.tt-cat{font-size:9px;opacity:.55;margin-bottom:5px;}
+.tt-hint{font-size:10px;opacity:.6;}
+
+/* ───────── SCROLLBAR ───────── */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ═══ HEADER ═══ -->
+<header id="header">
+  <div class="logo">
+    <div class="logo-box">HW</div>
+    <div>
+      <div class="logo-name">HWBoss</div>
+      <div class="logo-tagline">任正非思想图谱 1994–2025</div>
+    </div>
+  </div>
+  <div class="hd-sep"></div>
+
+  <div id="year-axis">
+    <div class="ya-line"></div>
+    <div class="ya-ticks" id="ya-ticks"></div>
+  </div>
+
+  <div class="hd-sep"></div>
+  <div class="hd-stats">
+    <div class="hd-stat"><div class="hd-stat-n">776</div><div class="hd-stat-l">篇讲话</div></div>
+    <div class="hd-stat"><div class="hd-stat-n">31</div><div class="hd-stat-l">年跨度</div></div>
+    <div class="hd-stat"><div class="hd-stat-n">53</div><div class="hd-stat-l">核心关键词</div></div>
+  </div>
+</header>
+
+<!-- ═══ LEFT ═══ -->
+<aside id="left">
+  <div class="left-section-title">思想演变阶段</div>
+  <div id="period-list"></div>
+</aside>
+
+<!-- ═══ CENTER ═══ -->
+<main id="center">
+  <div id="ph">
+    <div class="ph-row1">
+      <div class="ph-icon" id="ph-icon">🔥</div>
+      <div class="ph-meta">
+        <div class="ph-name" id="ph-name">创业奋斗期</div>
+        <div class="ph-years" id="ph-years">1994 — 2000</div>
+      </div>
+    </div>
+    <div class="ph-desc" id="ph-desc"></div>
+    <div class="ph-tags" id="ph-tags"></div>
+  </div>
+
+  <div id="bubble-wrap">
+    <svg id="bsvg"></svg>
+    <div id="hint-overlay">
+      <div class="hint-icon">💬</div>
+      <div class="hint-text">点击气泡查看<br>任正非相关文章</div>
+    </div>
+    <div id="cat-legend"></div>
+    <div id="mini-nav"></div>
+  </div>
+</main>
+
+<!-- ═══ RIGHT ═══ -->
+<aside id="right">
+  <div id="rph">
+    <div class="rph-label">相关文章</div>
+    <div id="kw-row">
+      <span id="kw-pill">● keyword</span>
+      <span id="kw-count"></span>
+    </div>
+  </div>
+  <div id="art-list">
+    <div id="empty">
+      <div class="empty-ico">📖</div>
+      <div class="empty-msg">点击气泡图中的<br>关键词，探索<br>任正非的思想文章</div>
+    </div>
+  </div>
+  <div id="evo-box">
+    <div class="evo-label">思想演变脉络</div>
+    <div class="evo-quote" id="evo-quote"></div>
+  </div>
+  <a id="view-all" href="#" target="_blank" style="color:var(--text2);">
+    查看该阶段全部文章 →
+  </a>
+</aside>
+</div>
+
+<!-- Tooltip -->
+<div id="tt">
+  <div class="tt-kw" id="tt-kw"></div>
+  <div class="tt-cat" id="tt-cat"></div>
+  <div class="tt-hint">点击查看相关文章</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  HWBoss — Core App
+// ═══════════════════════════════════════════
+const PERIODS = hwbossData.periods;
+let currentIdx = 0;
+let selectedKw  = null;
+let sim = null;
+
+// Category → color map
+const CAT_COLOR = {
+  '文化':'#ff7c7c','战略':'#4ecdc4','技术':'#45b7d1',
+  '管理':'#96ceb4','市场':'#ffd97d','制度':'#d4a3e8',
+  '学习':'#98d8c8','生存':'#ff9f7f','产品':'#87ceeb',
+  '业务':'#f0e68c','默认':'#aaa'
+};
+
+// ── Year Axis ────────────────────────────────
+function buildYearAxis() {
+  const container = document.getElementById('ya-ticks');
+  container.innerHTML = '';
+  const years = PERIODS.map(p => ({ start: p.yearStart, end: p.yearEnd, p }));
+  const allYears = PERIODS.reduce((acc, p) => {
+    for (let y = p.yearStart; y <= p.yearEnd; y += (p.yearEnd - p.yearStart > 6 ? 3 : 2)) acc.push({ y, p });
+    return acc;
+  }, []);
+  // Deduplicate boundary years
+  const seen = new Set();
+  const unique = allYears.filter(({ y }) => !seen.has(y) && seen.add(y));
+
+  unique.forEach(({ y, p }) => {
+    const tick = document.createElement('div');
+    tick.className = 'ya-tick';
+    tick.dataset.year = y;
+    tick.dataset.pidx = PERIODS.indexOf(p);
+    tick.innerHTML = `
+      <div class="ya-tick-dot" style="border-color:${p.color};"></div>
+      <div class="ya-tick-year">${y}</div>
+    `;
+    tick.addEventListener('click', () => selectPeriod(PERIODS.indexOf(p)));
+    container.appendChild(tick);
+  });
+}
+
+function updateYearAxisActive(idx) {
+  const p = PERIODS[idx];
+  document.querySelectorAll('.ya-tick').forEach(el => {
+    const pi = parseInt(el.dataset.pidx);
+    const active = pi === idx;
+    el.classList.toggle('active', active);
+    el.querySelector('.ya-tick-dot').style.boxShadow = active ? `0 0 7px ${p.color}` : 'none';
+  });
+}
+
+// ── Left Panel ───────────────────────────────
+function buildLeft() {
+  const c = document.getElementById('period-list');
+  c.innerHTML = '';
+  PERIODS.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'pi' + (i === 0 ? ' active' : '');
+    el.style.borderLeftColor = i === 0 ? p.color : 'transparent';
+    el.innerHTML = `
+      <div class="pi-top">
+        <span class="pi-icon">${p.icon}</span>
+        <span class="pi-name">${p.name}</span>
+      </div>
+      <div class="pi-years">${p.years}</div>
+      <div class="pi-theme" style="background:${p.color}18;color:${p.color};border-color:${p.color}33;border:1px solid;">
+        ${p.coreTheme}
+      </div>
+      <div class="pi-count">${p.articleCount}篇</div>
+    `;
+    el.addEventListener('click', () => selectPeriod(i));
+    c.appendChild(el);
+    if (i < PERIODS.length - 1) {
+      const conn = document.createElement('div');
+      conn.className = 'pi-connector';
+      c.appendChild(conn);
+    }
+  });
+}
+
+// ── Mini Nav ─────────────────────────────────
+function buildMiniNav() {
+  const c = document.getElementById('mini-nav');
+  c.innerHTML = '';
+  PERIODS.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'mn-dot' + (i === 0 ? ' active' : '');
+    d.style.background = p.color;
+    d.title = p.name;
+    d.addEventListener('click', () => selectPeriod(i));
+    c.appendChild(d);
+  });
+}
+
+// ── Select Period ─────────────────────────────
+function selectPeriod(idx) {
+  currentIdx = idx;
+  selectedKw = null;
+  const p = PERIODS[idx];
+
+  // Left panel
+  document.querySelectorAll('.pi').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+    el.style.borderLeftColor = i === idx ? PERIODS[i].color : 'transparent';
+  });
+
+  // Mini nav
+  document.querySelectorAll('.mn-dot').forEach((d, i) => {
+    d.classList.toggle('active', i === idx);
+  });
+
+  // Year axis
+  updateYearAxisActive(idx);
+
+  // Period header
+  document.getElementById('ph-icon').textContent = p.icon;
+  const phName = document.getElementById('ph-name');
+  phName.textContent = p.name;
+  phName.style.color = p.color;
+  document.getElementById('ph-years').textContent = p.years;
+  const phDesc = document.getElementById('ph-desc');
+  phDesc.textContent = p.description;
+  phDesc.style.borderLeftColor = p.color;
+  document.getElementById('ph').style.borderBottomColor = p.color + '33';
+
+  // Tags
+  const tagsEl = document.getElementById('ph-tags');
+  tagsEl.innerHTML = '';
+  const cats = [...new Set(p.keywords.map(k => k.category))];
+  cats.forEach(cat => {
+    const cc = CAT_COLOR[cat] || CAT_COLOR['默认'];
+    const tag = document.createElement('span');
+    tag.className = 'ph-tag';
+    tag.style.color = cc;
+    tag.style.borderColor = cc + '44';
+    tag.style.background = cc + '11';
+    tag.textContent = cat;
+    tagsEl.appendChild(tag);
+  });
+
+  // Right panel
+  document.getElementById('evo-quote').textContent = p.evolution;
+  document.getElementById('evo-quote').style.borderLeftColor = p.color;
+  document.getElementById('view-all').style.color = p.color;
+  document.getElementById('view-all').href =
+    `https://github.com/Somizhu/huaweimind/tree/master/huawei/${p.yearStart}`;
+
+  resetRightPanel();
+  drawBubbles(p);
+}
+
+// ── Reset Right ───────────────────────────────
+function resetRightPanel() {
+  const pill = document.getElementById('kw-pill');
+  pill.classList.remove('show');
+  document.getElementById('kw-count').textContent = '';
+  document.getElementById('art-list').innerHTML = `
+    <div id="empty">
+      <div class="empty-ico">📖</div>
+      <div class="empty-msg">点击气泡图中的<br>关键词，探索<br>任正非的思想文章</div>
+    </div>`;
+  document.getElementById('hint-overlay').classList.remove('hidden');
+}
+
+// ── Draw Bubbles ──────────────────────────────
+function drawBubbles(period) {
+  const svg = d3.select('#bsvg');
+  svg.selectAll('*').remove();
+
+  const wrap = document.getElementById('bubble-wrap');
+  const W = wrap.clientWidth || 600;
+  const H = wrap.clientHeight || 500;
+  svg.attr('viewBox', `0 0 ${W} ${H}`);
+
+  // Defs: glow filter + radial gradients
+  const defs = svg.append('defs');
+
+  // Glow
+  const glow = defs.append('filter').attr('id', 'glow').attr('x', '-50%').attr('y', '-50%').attr('width', '200%').attr('height', '200%');
+  glow.append('feGaussianBlur').attr('stdDeviation', '3').attr('result', 'blur');
+  const merge = glow.append('feMerge');
+  merge.append('feMergeNode').attr('in', 'blur');
+  merge.append('feMergeNode').attr('in', 'SourceGraphic');
+
+  // Radial gradient per bubble
+  const maxW = d3.max(period.keywords, d => d.weight);
+  const minW = d3.min(period.keywords, d => d.weight);
+  const rScale = d3.scaleSqrt().domain([minW, maxW]).range([26, 68]);
+
+  const nodes = period.keywords.map((kw, i) => ({
+    ...kw,
+    r: rScale(kw.weight),
+    x: W / 2 + (Math.random() - .5) * 120,
+    y: H / 2 + (Math.random() - .5) * 120,
+  }));
+
+  // Gradient per node
+  nodes.forEach((n, i) => {
+    const cc = CAT_COLOR[n.category] || period.color;
+    const gr = defs.append('radialGradient')
+      .attr('id', `gr${i}`)
+      .attr('cx', '40%').attr('cy', '35%').attr('r', '60%');
+    gr.append('stop').attr('offset', '0%').attr('stop-color', cc).attr('stop-opacity', .75);
+    gr.append('stop').attr('offset', '100%').attr('stop-color', cc).attr('stop-opacity', .28);
+  });
+
+  if (sim) sim.stop();
+  sim = d3.forceSimulation(nodes)
+    .force('charge', d3.forceManyBody().strength(8))
+    .force('center', d3.forceCenter(W / 2, H / 2).strength(0.06))
+    .force('collision', d3.forceCollide().radius(d => d.r + 10).strength(0.85))
+    .force('x', d3.forceX(W / 2).strength(0.03))
+    .force('y', d3.forceY(H / 2).strength(0.03))
+    .alphaDecay(0.025);
+
+  const G = svg.append('g');
+
+  const bG = G.selectAll('.bg')
+    .data(nodes).enter()
+    .append('g').attr('class', 'bg')
+    .style('opacity', 0)
+    .attr('transform', d => `translate(${d.x},${d.y})`);
+
+  // Entrance animation
+  bG.transition()
+    .delay((_, i) => i * 35 + 100)
+    .duration(500)
+    .ease(d3.easeCubicOut)
+    .style('opacity', 1);
+
+  // Outer ring (pulse hint)
+  bG.append('circle')
+    .attr('r', d => d.r + 6)
+    .attr('fill', 'none')
+    .attr('stroke', d => CAT_COLOR[d.category] || period.color)
+    .attr('stroke-width', 0.5)
+    .attr('stroke-opacity', 0.2)
+    .attr('stroke-dasharray', '4 3');
+
+  // Main circle
+  bG.append('circle')
+    .attr('class', 'bc')
+    .attr('r', d => d.r)
+    .attr('fill', (_, i) => `url(#gr${i})`)
+    .attr('stroke', d => CAT_COLOR[d.category] || period.color)
+    .attr('stroke-width', 1.5)
+    .attr('filter', 'url(#glow)');
+
+  // Inner highlight
+  bG.append('circle')
+    .attr('r', d => d.r * 0.42)
+    .attr('cx', d => -d.r * 0.2)
+    .attr('cy', d => -d.r * 0.25)
+    .attr('fill', 'rgba(255,255,255,0.1)')
+    .attr('stroke', 'none');
+
+  // Dark text-shadow filter for readability
+  const tsFilt = defs.append('filter').attr('id', 'tshadow')
+    .attr('x', '-20%').attr('y', '-20%').attr('width', '140%').attr('height', '140%');
+  tsFilt.append('feDropShadow')
+    .attr('dx', 0).attr('dy', 0)
+    .attr('stdDeviation', 2)
+    .attr('flood-color', 'rgba(0,0,0,0.85)')
+    .attr('flood-opacity', 1);
+
+  // Keyword text — white with dark shadow for max contrast
+  bG.append('text')
+    .attr('text-anchor', 'middle')
+    .attr('dominant-baseline', 'central')
+    .attr('y', d => d.word.length > 4 ? -6 : 0)
+    .attr('font-family', "'PingFang SC','Microsoft YaHei',sans-serif")
+    .attr('font-weight', '800')
+    .attr('font-size', d => {
+      const l = d.word.length;
+      if (l <= 2) return Math.min(d.r * .52, 22);
+      if (l <= 4) return Math.min(d.r * .40, 16);
+      return Math.min(d.r * .28, 12);
+    })
+    .attr('fill', '#ffffff')
+    .attr('stroke', 'rgba(0,0,0,0.7)')
+    .attr('stroke-width', 3)
+    .attr('paint-order', 'stroke fill')
+    .attr('filter', 'url(#tshadow)')
+    .attr('pointer-events', 'none')
+    .text(d => d.word);
+
+  // Weight tag — light gray, legible
+  bG.append('text')
+    .attr('text-anchor', 'middle')
+    .attr('dominant-baseline', 'central')
+    .attr('y', d => d.word.length > 4 ? 11 : d.r * 0.40)
+    .attr('font-size', d => Math.min(d.r * .2, 10))
+    .attr('fill', 'rgba(255,255,255,0.75)')
+    .attr('stroke', 'rgba(0,0,0,0.5)')
+    .attr('stroke-width', 1.5)
+    .attr('paint-order', 'stroke fill')
+    .attr('pointer-events', 'none')
+    .text(d => d.weight);
+
+  // Category mini dot
+  bG.append('circle')
+    .attr('r', 3.5)
+    .attr('cx', d => d.r - 7)
+    .attr('cy', d => -(d.r - 7))
+    .attr('fill', d => CAT_COLOR[d.category] || '#aaa')
+    .attr('stroke', 'rgba(0,0,0,.5)')
+    .attr('stroke-width', 1)
+    .attr('pointer-events', 'none');
+
+  // Tooltip & interactions
+  const tt = document.getElementById('tt');
+
+  bG.on('mouseover', function(event, d) {
+    d3.select(this).select('.bc')
+      .transition().duration(150)
+      .attr('r', d.r * 1.12)
+      .attr('stroke-width', 2.5);
+
+    document.getElementById('tt-kw').textContent = d.word;
+    document.getElementById('tt-cat').textContent =
+      `分类：${d.category}  ·  相关度：${d.weight}  ·  ${d.relatedArticles?.length || 0} 篇文章`;
+    tt.classList.add('show');
+  })
+  .on('mousemove', function(e) {
+    tt.style.left = (e.clientX + 14) + 'px';
+    tt.style.top  = (e.clientY - 12) + 'px';
+  })
+  .on('mouseout', function(event, d) {
+    const isSel = selectedKw && selectedKw.word === d.word;
+    d3.select(this).select('.bc')
+      .transition().duration(150)
+      .attr('r', isSel ? d.r * 1.06 : d.r)
+      .attr('stroke-width', isSel ? 2.5 : 1.5);
+    tt.classList.remove('show');
+  })
+  .on('click', function(event, d) {
+    selectedKw = d;
+    // Hide hint
+    document.getElementById('hint-overlay').classList.add('hidden');
+
+    // Highlight selected, dim others
+    bG.select('.bc')
+      .transition().duration(200)
+      .attr('r', n => n.word === d.word ? n.r * 1.08 : n.r)
+      .attr('stroke-width', n => n.word === d.word ? 2.8 : 1.5)
+      .attr('stroke-opacity', n => n.word === d.word ? 1 : 0.5);
+
+    bG.style('opacity', n => n.word === d.word ? 1 : 0.6);
+
+    showArticles(d, PERIODS[currentIdx]);
+  })
+  .style('cursor', 'pointer');
+
+  // Physics tick
+  sim.on('tick', () => {
+    bG.attr('transform', d => {
+      d.x = Math.max(d.r + 14, Math.min(W - d.r - 14, d.x));
+      d.y = Math.max(d.r + 14, Math.min(H - d.r - 14, d.y));
+      return `translate(${d.x},${d.y})`;
+    });
+  });
+
+  // Legend
+  buildLegend(period);
+}
+
+// ── Category Legend ───────────────────────────
+function buildLegend(period) {
+  const cats = [...new Set(period.keywords.map(k => k.category))];
+  const c = document.getElementById('cat-legend');
+  c.innerHTML = '';
+  cats.forEach(cat => {
+    const cc = CAT_COLOR[cat] || CAT_COLOR['默认'];
+    const el = document.createElement('div');
+    el.className = 'cl-item';
+    el.innerHTML = `<div class="cl-dot" style="background:${cc}"></div>${cat}`;
+    c.appendChild(el);
+  });
+}
+
+// ── Show Articles ─────────────────────────────
+function showArticles(kw, period) {
+  // Pill
+  const pill = document.getElementById('kw-pill');
+  pill.style.background = period.color;
+  pill.textContent = kw.word;
+  pill.classList.add('show');
+  document.getElementById('kw-count').textContent =
+    `${kw.relatedArticles?.length || 0} 篇相关文章`;
+
+  const list = document.getElementById('art-list');
+  list.innerHTML = '';
+
+  const arts = kw.relatedArticles || [];
+  if (arts.length === 0) {
+    list.innerHTML = `<div style="text-align:center;padding:30px 16px;font-size:12px;color:var(--text2);">
+      暂无直接匹配<br>
+      <a href="${period.yearStart}" target="_blank"
+         style="color:${period.color};text-decoration:none;display:inline-block;margin-top:10px;">
+        浏览该阶段文章 →
+      </a></div>`;
+    return;
+  }
+
+  arts.forEach((art, i) => {
+    const a = document.createElement('a');
+    a.className = 'ac';
+    a.href = art.url;
+    a.target = '_blank';
+    a.style.borderLeftColor = period.color;
+    a.style.animationDelay = `${i * 55}ms`;
+    a.innerHTML = `
+      <div class="ac-date" style="color:${period.color};">${art.date}</div>
+      <div class="ac-title">${art.title}</div>
+      <div class="ac-snip">${art.snippet || '点击阅读原文...'}</div>
+      <div class="ac-link">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
+        </svg>
+        GitHub 查看原文
+      </div>`;
+    list.appendChild(a);
+  });
+
+  // More link
+  const more = document.createElement('a');
+  more.href = `https://github.com/Somizhu/huaweimind/tree/master/huawei/${period.yearStart}`;
+  more.target = '_blank';
+  more.style.cssText = `display:block;text-align:center;padding:10px;font-size:11px;
+    color:${period.color}99;text-decoration:none;border-top:1px solid var(--border);
+    margin-top:4px;transition:color .2s;`;
+  more.onmouseover = () => more.style.color = period.color;
+  more.onmouseout  = () => more.style.color = period.color + '99';
+  more.textContent = `更多 ${period.yearStart}–${period.yearEnd} 全部文章 →`;
+  list.appendChild(more);
+}
+
+// ── Init ──────────────────────────────────────
+function init() {
+  buildYearAxis();
+  buildLeft();
+  buildMiniNav();
+  selectPeriod(0);
+
+  // Keyboard
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight')
+      selectPeriod(Math.min(currentIdx + 1, PERIODS.length - 1));
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft')
+      selectPeriod(Math.max(currentIdx - 1, 0));
+  });
+
+  // Resize
+  let rt;
+  window.addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => drawBubbles(PERIODS[currentIdx]), 150);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
