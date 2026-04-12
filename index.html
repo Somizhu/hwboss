@@ -348,6 +348,59 @@ html,body{background:var(--bg);color:var(--text);font-family:'PingFang SC','Micr
 ::-webkit-scrollbar{width:3px;}
 ::-webkit-scrollbar-track{background:transparent;}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+/* ───────── THEME TOGGLE BUTTON ───────── */
+#theme-btn{
+  display:flex;align-items:center;gap:6px;
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:5px 13px;
+  cursor:pointer;
+  font-size:12px;
+  color:var(--text2);
+  font-family:inherit;
+  transition:all .25s ease;
+  flex-shrink:0;
+  white-space:nowrap;
+}
+#theme-btn:hover{background:var(--border);color:var(--text);}
+#theme-btn .tb-icon{font-size:14px;line-height:1;}
+#theme-btn .tb-label{font-size:11px;font-weight:600;}
+
+/* ───────── LIGHT THEME ───────── */
+[data-theme="light"]{
+  --bg:     #f0f4f9;
+  --bg2:    #ffffff;
+  --bg3:    #e4eaf3;
+  --border: rgba(0,0,0,0.09);
+  --text:   #1a2236;
+  --text2:  #4e5a72;
+  --text3:  #8892a8;
+  --gold:   #b06e00;
+}
+[data-theme="light"] html,
+[data-theme="light"] body{background:var(--bg);}
+[data-theme="light"] .logo-name{color:#1a2236;}
+[data-theme="light"] .ya-tick-year{color:#4e5a72;}
+[data-theme="light"] .ya-tick.active .ya-tick-year{color:#1a2236;}
+[data-theme="light"] .pi:hover{background:rgba(0,0,0,0.04);}
+[data-theme="light"] .pi.active{background:rgba(0,0,0,0.06);}
+[data-theme="light"] #center::after{
+  background-image:
+    linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px);
+}
+[data-theme="light"] .cl-item{background:rgba(255,255,255,.92);color:#3a4460;box-shadow:0 1px 4px rgba(0,0,0,.1);}
+[data-theme="light"] .ac:hover{background:rgba(0,0,0,.03);border-color:rgba(0,0,0,.15);}
+[data-theme="light"] #view-all:hover{background:rgba(0,0,0,.03);}
+[data-theme="light"] #tt{background:rgba(240,244,249,.97);border-color:rgba(0,0,0,.12);color:#1a2236;box-shadow:0 8px 30px rgba(0,0,0,.15);}
+[data-theme="light"] .pv-num{color:#0277bd;}
+[data-theme="light"] .hd-stat-sep{background:rgba(0,0,0,.1);}
+
+/* theme transition */
+*{transition:background-color .3s ease, border-color .3s ease, color .3s ease;}
+.bg,.bc,.ya-tick-dot,.mn-dot{transition:none!important;}/* skip D3 elements */
 </style>
 </head>
 <body>
@@ -382,6 +435,12 @@ html,body{background:var(--bg);color:var(--text);font-family:'PingFang SC','Micr
       <div class="hd-stat-l">累计访问</div>
     </div>
   </div>
+
+  <div class="hd-sep"></div>
+  <button id="theme-btn" onclick="toggleTheme()">
+    <span class="tb-icon">☀️</span>
+    <span class="tb-label">浅色</span>
+  </button>
 </header>
 
 <!-- ═══ LEFT ═══ -->
@@ -888,10 +947,44 @@ function showArticles(kw, period) {
 }
 
 // ── Init ──────────────────────────────────────
+// ── Theme ─────────────────────────────────────
+function isLight() {
+  return document.documentElement.getAttribute('data-theme') === 'light';
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn   = document.getElementById('theme-btn');
+  const icon  = btn.querySelector('.tb-icon');
+  const label = btn.querySelector('.tb-label');
+  if (theme === 'light') {
+    icon.textContent  = '🌙';
+    label.textContent = '深色';
+  } else {
+    icon.textContent  = '☀️';
+    label.textContent = '浅色';
+  }
+  localStorage.setItem('hwboss-theme', theme);
+  drawBubbles(PERIODS[currentIdx]); // redraw for SVG-level color changes
+}
+
+function toggleTheme() {
+  applyTheme(isLight() ? 'dark' : 'light');
+}
+
 function init() {
   buildYearAxis();
   buildLeft();
   buildMiniNav();
+
+  // Restore saved theme first (no redraw yet)
+  const savedTheme = localStorage.getItem('hwboss-theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  const btn = document.getElementById('theme-btn');
+  btn.querySelector('.tb-icon').textContent  = savedTheme === 'light' ? '🌙' : '☀️';
+  btn.querySelector('.tb-label').textContent = savedTheme === 'light' ? '深色' : '浅色';
+
+  // Then render the first period (will pick up correct theme colors)
   selectPeriod(0);
 
   // Keyboard
