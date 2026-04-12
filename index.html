@@ -6,6 +6,7 @@
 <title>HWBoss — 任正非思想图谱</title>
 <script src="https://d3js.org/d3.v7.min.js"></script>
 <script src="data.js"></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <style>
 :root {
   --bg:     #080b12;
@@ -74,10 +75,21 @@ html,body{background:var(--bg);color:var(--text);font-family:'PingFang SC','Micr
 .ya-tick-year{font-size:11px;color:#8892aa;margin-top:3px;transition:color .3s;}
 .ya-tick.active .ya-tick-year{color:#e0e6f0;font-weight:700;}
 
-.hd-stats{display:flex;gap:20px;flex-shrink:0;}
+.hd-stats{display:flex;align-items:center;gap:20px;flex-shrink:0;}
 .hd-stat{text-align:center;}
 .hd-stat-n{font-size:17px;font-weight:800;color:var(--gold);line-height:1;}
 .hd-stat-l{font-size:9px;color:var(--text3);margin-top:2px;}
+.hd-stat-sep{width:1px;height:22px;background:var(--border);}
+.pv-num{color:#4fc3f7;}
+#busuanzi_value_site_pv{
+  display:inline-block;
+  min-width:24px;
+  animation:pvPulse 1.5s ease-in-out infinite alternate;
+}
+@keyframes pvPulse{
+  from{opacity:.5;}
+  to{opacity:1;}
+}
 
 /* ───────── LEFT ───────── */
 #left{
@@ -362,6 +374,13 @@ html,body{background:var(--bg);color:var(--text);font-family:'PingFang SC','Micr
     <div class="hd-stat"><div class="hd-stat-n">776</div><div class="hd-stat-l">篇讲话</div></div>
     <div class="hd-stat"><div class="hd-stat-n">31</div><div class="hd-stat-l">年跨度</div></div>
     <div class="hd-stat"><div class="hd-stat-n">53</div><div class="hd-stat-l">核心关键词</div></div>
+    <div class="hd-stat-sep"></div>
+    <div class="hd-stat hd-stat-pv" title="累计访问量">
+      <div class="hd-stat-n pv-num">
+        <span id="busuanzi_value_site_pv">--</span>
+      </div>
+      <div class="hd-stat-l">累计访问</div>
+    </div>
   </div>
 </header>
 
